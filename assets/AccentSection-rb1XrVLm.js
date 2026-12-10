@@ -1,0 +1,1 @@
+import{_ as c,o as s,a as t,g as n,z as o}from"./index-Bh1YeUeW.js";const a={},r={class:"accent-section"},_={class:"accent-inner"};function d(e,i){return s(),t("section",r,[n("div",_,[o(e.$slots,"default",{},void 0)])])}const f=c(a,[["render",d],["__scopeId","data-v-b9650337"]]);export{f as A};

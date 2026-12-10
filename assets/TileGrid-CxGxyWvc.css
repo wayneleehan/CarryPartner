@@ -1,0 +1,1 @@
+.tile-grid[data-v-c0857a00]{display:grid;grid-template-columns:repeat(var(--cols-base, 1),minmax(0,1fr));gap:var(--gap)}@media (min-width: 640px){.tile-grid[data-v-c0857a00]{grid-template-columns:repeat(var(--cols-sm, 2),minmax(0,1fr))}}@media (min-width: 1024px){.tile-grid[data-v-c0857a00]{grid-template-columns:repeat(var(--cols-lg, 3),minmax(0,1fr))}}
