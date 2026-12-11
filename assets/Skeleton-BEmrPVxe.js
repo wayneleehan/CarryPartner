@@ -1,1 +1,0 @@
-import{d as s,c as a,J as n,o,_ as t}from"./index-Cd_6Oebw.js";const c=s({__name:"Skeleton",props:{shape:{}},setup(e){return(r,l)=>(o(),a("span",{class:n(["skeleton",`skeleton--${e.shape}`]),"aria-hidden":"true"},null,2))}}),_=t(c,[["__scopeId","data-v-bb02d5ca"]]);export{_ as S};
