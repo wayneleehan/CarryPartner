@@ -2,6 +2,7 @@
 // 執行：`npm run gen-seed-sql`（vite-node，沿用 vite 的 '@' alias），輸出到 stdout。
 // 本機專用：seed 會寫入 app.dev_flags（開放 seed 帳號的密碼登入），任何雲端流程都不可套用（禁止 `db push --include-seed`）。
 import { buildSeed } from '../src/api/mock/seed/index'
+import { MOCK_ADMIN_USERNAMES } from '../src/api/mock/admins'
 import type { MockDb, TableName } from '../src/api/mock/schema'
 
 type Row = Record<string, unknown>
@@ -23,7 +24,7 @@ const TABLES: Array<{ table: Exclude<TableName, 'users'>; cols: string[] }> = [
   { table: 'connections', cols: ['id', 'user_a_id', 'user_b_id', 'purpose', 'invitation_id', 'created_at'] },
   { table: 'messages', cols: ['id', 'sender_id', 'receiver_id', 'body', 'created_at', 'read_at'] },
   { table: 'blocks', cols: ['id', 'blocker_id', 'blocked_id', 'created_at'] },
-  { table: 'reports', cols: ['id', 'reporter_id', 'target_user_id', 'reason', 'detail', 'status', 'created_at'] },
+  { table: 'reports', cols: ['id', 'reporter_id', 'target_user_id', 'reason', 'detail', 'status', 'created_at', 'resolved_at', 'resolved_by', 'resolution_note'] },
   { table: 'saved_users', cols: ['user_id', 'target_id', 'created_at'] },
   { table: 'badges', cols: ['id', 'receiver_id', 'giver_id', 'badge_type', 'hidden', 'created_at'] },
   {
@@ -178,6 +179,14 @@ export function buildSeedSql(db: MockDb): string {
     emit(`update public.profiles set ${sets.join(', ')} where id = ${u.id};`)
   }
   emit('alter table public.profiles enable trigger profiles_touch_updated_at;')
+  emit()
+
+  // 2b. 管理員：mock 的管理員帳號（demo）也寫進 app.admins，本機才能手動測試檢舉管理（雲端不跑 seed）
+  emit('-- app.admins：本機測試用管理員（與 mock 相同）')
+  const adminNames = MOCK_ADMIN_USERNAMES.map((n) => str(n)).join(', ')
+  emit(
+    `insert into app.admins (auth_user_id) select p.auth_user_id from public.profiles p where p.username in (${adminNames});`,
+  )
   emit()
 
   // 3. 其餘 28 張表（明確 id）

@@ -12,7 +12,7 @@ select tests.create_user('t_carol');
 select tests.create_user('t_dave');
 
 -- ============================================================
--- 1. schema：29 張表、RLS、零直接存取
+-- 1. schema：30 張表、RLS、零直接存取
 -- ============================================================
 select is(
   (select tests.sorted(array_agg(c.relname::text))
@@ -23,15 +23,16 @@ select is(
     'saved_users','badges','posts','post_tags','post_likes','post_comments','saved_posts',
     'communities','community_tags','community_members','community_join_requests',
     'community_announcements','community_messages','community_goals','goal_items',
-    'goal_item_completions','events','event_tags','event_rsvps','calendar_entries','exchange_records'
+    'goal_item_completions','events','event_tags','event_rsvps','calendar_entries','exchange_records',
+    'push_subscriptions'
   ]),
-  'public 剛好是 29 張表');
+  'public 剛好是 30 張表');
 
 select is(
   (select count(*)::int
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relrowsecurity),
-  29, '29 張 public 表都開啟 RLS');
+  30, '30 張 public 表都開啟 RLS');
 
 select is((select relrowsecurity from pg_class where oid = 'app.rate_events'::regclass), true, 'app.rate_events 開啟 RLS');
 select is((select relrowsecurity from pg_class where oid = 'app.dev_flags'::regclass), true, 'app.dev_flags 開啟 RLS');
@@ -220,8 +221,8 @@ select tests.login_as(tests.pid('t_alice'));
 select is(
   tests.keys(public.api_fetch_me()),
   tests.sorted(array['id','username','nickname','avatar_url','school','department','grade',
-                     'email','bio','collab_modes','time_slots','created_at','profile_completed']),
-  'api_fetch_me 的 key 集合 = Me（13 個）');
+                     'email','bio','collab_modes','time_slots','created_at','profile_completed','is_admin']),
+  'api_fetch_me 的 key 集合 = Me（14 個）');
 select is((public.api_fetch_me() ->> 'id')::bigint, tests.pid('t_alice'), 'Me.id 為整數 profile id');
 select is(public.api_fetch_me() ->> 'username', 't_alice', 'Me.username');
 select is(public.api_fetch_me() ->> 'email', 't_alice@example.test', 'Me.email 取自 auth.users');

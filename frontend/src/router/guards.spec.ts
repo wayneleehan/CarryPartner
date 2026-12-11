@@ -32,6 +32,7 @@ function captureGuards(): { before: Guard; after: (to: unknown) => void } {
 
 const authRoute = { path: '/people', fullPath: '/people', meta: { auth: true, title: '人物' } }
 const guestRoute = { path: '/login', fullPath: '/login', meta: { guest: true, title: '登入' } }
+const adminRoute = { path: '/admin/reports', fullPath: '/admin/reports', meta: { auth: true, admin: true, title: '檢舉管理' } }
 const publicRoute = { path: '/missing', fullPath: '/missing', meta: {} }
 
 beforeEach(() => {
@@ -61,6 +62,27 @@ describe('route guards', () => {
     auth.me = { id: 1 } as never
     const { before } = captureGuards()
     await expect(before(guestRoute)).resolves.toEqual({ path: '/match' })
+  })
+
+  it('sends non-admins away from admin routes to /match', async () => {
+    const auth = useAuthStore()
+    auth.token = 'tok'
+    auth.me = { id: 1, is_admin: false } as never
+    const { before } = captureGuards()
+    await expect(before(adminRoute)).resolves.toEqual({ path: '/match' })
+  })
+
+  it('lets admins into admin routes', async () => {
+    const auth = useAuthStore()
+    auth.token = 'tok'
+    auth.me = { id: 1, is_admin: true } as never
+    const { before } = captureGuards()
+    await expect(before(adminRoute)).resolves.toBe(true)
+  })
+
+  it('sends anonymous users on admin routes to login first', async () => {
+    const { before } = captureGuards()
+    await expect(before(adminRoute)).resolves.toEqual({ path: '/login', query: { redirect: '/admin/reports' } })
   })
 
   it('loads the current user once for a stored token', async () => {

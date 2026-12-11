@@ -18,4 +18,10 @@ describe('router table', () => {
     expect(routes.find((r) => r.name === 'chat')?.meta.hideTabBar).toBe(true)
     expect(routes.find((r) => r.name === 'messages')?.meta.hideTabBar).toBeUndefined()
   })
+
+  it('registers /admin/reports as an admin-only auth route', () => {
+    const r = router.getRoutes().find((x) => x.name === 'admin-reports')
+    expect(r?.path).toBe('/admin/reports')
+    expect(r?.meta).toMatchObject({ auth: true, admin: true })
+  })
 })

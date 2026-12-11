@@ -19,6 +19,7 @@ import type {
   PostMode,
   RecruitStatus,
   ReportReason,
+  ReportStatus,
   RsvpStatus,
   TagCategory,
   TagKind,
@@ -106,8 +107,11 @@ export interface ReportRow {
   target_user_id: number
   reason: ReportReason
   detail: string
-  status: 'open'
+  status: ReportStatus
   created_at: DateTimeStr
+  resolved_at: DateTimeStr | null
+  resolved_by: number | null
+  resolution_note: string
 }
 
 export interface SavedUserRow {

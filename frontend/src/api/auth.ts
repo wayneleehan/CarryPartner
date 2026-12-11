@@ -11,4 +11,5 @@ export const {
   logout,
   fetchMe,
   changePassword,
+  deleteAccount,
 } = impl

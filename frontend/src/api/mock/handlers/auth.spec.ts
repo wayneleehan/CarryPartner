@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getToken, setToken } from '@/api/token'
 import { DEMO_PASSWORD, DEMO_USER_ID } from '../ids'
+import { getDb } from '../db'
 import { useMockSession } from '../testing'
 import { authMock } from './auth'
 
@@ -137,6 +138,53 @@ describe('authMock', () => {
       const out = await authMock.login({ login: 'demo', password: NEW_PASSWORD })
       expect(out.user.id).toBe(DEMO_USER_ID)
       expect(getToken()).toBe(`mock:${DEMO_USER_ID}`)
+    })
+  })
+
+  describe('deleteAccount', () => {
+    it('確認字串不符 → 422 confirm_mismatch，資料不變', async () => {
+      await expect(authMock.deleteAccount('wrong')).rejects.toMatchObject({ status: 422, code: 'confirm_mismatch' })
+      await expect(authMock.fetchMe()).resolves.toMatchObject({ id: DEMO_USER_ID })
+    })
+
+    it('成功後使用者與其資料消失，無法再登入', async () => {
+      await authMock.deleteAccount('demo')
+      const db = getDb()
+      expect(db.users.some((u) => u.id === DEMO_USER_ID)).toBe(false)
+      expect(db.community_members.some((m) => m.user_id === DEMO_USER_ID)).toBe(false)
+      expect(db.communities.some((c) => c.creator_id === DEMO_USER_ID)).toBe(false)
+      expect(db.events.some((e) => e.host_id === DEMO_USER_ID)).toBe(false)
+      await expect(authMock.login({ login: 'demo', password: DEMO_PASSWORD })).rejects.toMatchObject({
+        code: 'invalid_credentials',
+      })
+    })
+
+    it('他人社群中我主辦的活動、建立的目標轉給該社群擁有者；個人活動隨帳號刪除', async () => {
+      const db = getDb()
+      const other = db.communities.find((c) => c.creator_id !== DEMO_USER_ID)!
+      const ev = db.events.find((e) => e.community_id === other.id)!
+      const goal = db.community_goals.find((g) => g.community_id === other.id)!
+      ev.host_id = DEMO_USER_ID
+      goal.created_by = DEMO_USER_ID
+      const solo = db.events.find((e) => e.community_id === null)!
+      solo.host_id = DEMO_USER_ID
+      await authMock.deleteAccount('demo')
+      expect(db.events.find((e) => e.id === ev.id)?.host_id).toBe(other.creator_id)
+      expect(db.community_goals.find((g) => g.id === goal.id)?.created_by).toBe(other.creator_id)
+      expect(db.events.some((e) => e.id === solo.id)).toBe(false)
+    })
+
+    it('接手者排除停用成員', async () => {
+      const db = getDb()
+      const mine = db.communities.find((c) => db.community_members.filter((m) => m.community_id === c.id && m.user_id !== DEMO_USER_ID).length >= 3)!
+      mine.creator_id = DEMO_USER_ID
+      const candidates = db.community_members
+        .filter((m) => m.community_id === mine.id && m.user_id !== DEMO_USER_ID)
+        .sort((a, b) => Number(b.role === 'admin') - Number(a.role === 'admin') || a.joined_at.localeCompare(b.joined_at) || a.id - b.id)
+      expect(candidates.length).toBeGreaterThan(1)
+      db.users.find((u) => u.id === candidates[0].user_id)!.is_active = false
+      await authMock.deleteAccount('demo')
+      expect(db.communities.find((c) => c.id === mine.id)?.creator_id).toBe(candidates[1].user_id)
     })
   })
 })

@@ -54,6 +54,7 @@ const fakeMe: Me = {
   time_slots: [],
   created_at: '2026-01-01T00:00:00',
   profile_completed: false,
+  is_admin: false,
 }
 
 const haveSkill: UserTag = {

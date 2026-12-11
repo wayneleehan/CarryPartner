@@ -5,6 +5,8 @@ import type {
   CollabMode,
   Grade,
   InvitationPurpose,
+  ReportReason,
+  ReportStatus,
   TagCategory,
   TagKind,
   TimeSlot,
@@ -958,6 +960,31 @@ function seedBlocksBadgesSaved(db: MockDb): void {
   }
 }
 
+// 檢舉（管理後台用）：id 遞增；被檢舉者都不是 demo 的好友，避免影響既有情境。
+function seedReports(db: MockDb): void {
+  const rows: Array<[number, number, ReportReason, string, ReportStatus, number, string]> = [
+    [U.yuki, U.siyu, 'spam', '一直私訊貼廣告連結', 'open', -3, '09:10'],
+    [U.boyu, U.siyu, 'harassment', '多次在社群留言攻擊別人', 'open', -2, '20:30'],
+    [U.pinyu, U.kevin, 'fake', '頭像與個人簡介疑似盜用他人資料', 'open', -1, '14:05'],
+    [U.yuki, U.youchen, 'inappropriate', '', 'dismissed', -5, '11:00'],
+  ]
+  for (const [reporter, target, reason, detail, status, day, hhmm] of rows) {
+    const resolved = status !== 'open'
+    db.reports.push({
+      id: nextId('reports', db),
+      reporter_id: reporter,
+      target_user_id: target,
+      reason,
+      detail,
+      status,
+      created_at: at(day, hhmm),
+      resolved_at: resolved ? at(day + 1, '10:00') : null,
+      resolved_by: resolved ? U.demo : null,
+      resolution_note: resolved ? '內容沒有違規，略過' : '',
+    })
+  }
+}
+
 /** 覆寫 F07 stub：寫入 25 位使用者（含 demo）與人物相關資料。直接 push row，所有 id 固定或連號。 */
 export function seedPeople(db: MockDb): void {
   seedUsers(db)
@@ -965,4 +992,5 @@ export function seedPeople(db: MockDb): void {
   seedConnections(db)
   seedMessages(db)
   seedBlocksBadgesSaved(db)
+  seedReports(db)
 }

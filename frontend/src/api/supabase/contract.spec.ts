@@ -2,6 +2,7 @@
 // 沒有多餘方法，也沒有 notImplemented 占位。（mock 端的同類檢查在 mock/contract.spec.ts。）
 import { describe, expect, it } from 'vitest'
 import { notImplemented } from '../mock/notImplemented'
+import { adminSupabase } from './admin'
 import { authSupabase } from './auth'
 import { calendarSupabase } from './calendar'
 import { communitiesSupabase } from './communities'
@@ -11,6 +12,7 @@ import { eventsSupabase } from './events'
 import { invitationsSupabase } from './invitations'
 import { messagesSupabase } from './messages'
 import { postsSupabase } from './posts'
+import { pushSupabase } from './push'
 import { profileSupabase } from './profile'
 import { uploadsSupabase } from './uploads'
 import { usersSupabase } from './users'
@@ -18,7 +20,7 @@ import { usersSupabase } from './users'
 type Impl = Record<string, unknown>
 
 const DOMAINS: { name: string; impl: Impl; methods: readonly string[] }[] = [
-  { name: 'auth', impl: authSupabase as unknown as Impl, methods: ['register', 'login', 'logout', 'fetchMe', 'changePassword'] },
+  { name: 'auth', impl: authSupabase as unknown as Impl, methods: ['register', 'login', 'logout', 'fetchMe', 'changePassword', 'deleteAccount'] },
   { name: 'profile', impl: profileSupabase as unknown as Impl, methods: ['updateProfile', 'listMyTags', 'addMyTag', 'updateMyTag', 'deleteMyTag', 'searchTags'] },
   {
     name: 'users',
@@ -74,13 +76,15 @@ const DOMAINS: { name: string; impl: Impl; methods: readonly string[] }[] = [
       'deleteCalendarEntry', 'listExchanges', 'createExchange', 'deleteExchange', 'getCounters',
     ],
   },
+  { name: 'push', impl: pushSupabase as unknown as Impl, methods: ['savePushSubscription', 'deletePushSubscription', 'getPushStatus'] },
+  { name: 'admin', impl: adminSupabase as unknown as Impl, methods: ['listReports', 'resolveReport', 'setUserActive'] },
   { name: 'uploads', impl: uploadsSupabase as unknown as Impl, methods: ['uploadImage'] },
 ]
 
 describe('Supabase adapter 的契約完整性', () => {
-  it('共 12 個領域', () => {
+  it('共 14 個領域', () => {
     expect(DOMAINS.map((d) => d.name).sort()).toEqual(
-      ['auth', 'calendar', 'communities', 'communityContent', 'discover', 'events', 'invitations', 'messages', 'posts', 'profile', 'uploads', 'users'],
+      ['admin', 'auth', 'calendar', 'communities', 'communityContent', 'discover', 'events', 'invitations', 'messages', 'posts', 'profile', 'push', 'uploads', 'users'],
     )
   })
 

@@ -69,8 +69,8 @@ select tests.login_as(tests.pid('t_alice'));
 select is(
   tests.keys(public.api_update_profile('{}'::jsonb)),
   tests.sorted(array['id','username','nickname','avatar_url','school','department','grade','email','bio',
-                     'collab_modes','time_slots','created_at','profile_completed']),
-  'update_profile 回傳 Me 的 13 個 key');
+                     'collab_modes','time_slots','created_at','profile_completed','is_admin']),
+  'update_profile 回傳 Me 的 14 個 key');
 select is(
   public.api_update_profile('{"bio":"會寫 Python","grade":"大三"}'::jsonb) ->> 'bio', '會寫 Python', 'update_profile：更新 bio');
 select is((public.api_update_profile('{}'::jsonb)) ->> 'grade', '大三', 'update_profile：更新 grade');

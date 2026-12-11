@@ -98,6 +98,9 @@ update public.profiles set username = 'xiaohan', nickname = '筱涵', avatar_url
 update public.profiles set username = 'haoyu', nickname = '浩宇', avatar_url = '/demo/avatar-09.jpg', school = '國立政治大學', department = '財務管理學系', grade = '大三', bio = '財管系大三，平常喜歡打電動和看財經新聞。想找人一起討論投資，也很歡迎一起玩遊戲。', collab_modes = array['group', 'online']::text[], time_slots = array['weekend_night']::text[], is_active = true, created_at = ((app.now_tpe()::date + (-2)) + '20:10:00'::time)::timestamp(0), updated_at = ((app.now_tpe()::date + (-2)) + '20:10:00'::time)::timestamp(0) where id = 25;
 alter table public.profiles enable trigger profiles_touch_updated_at;
 
+-- app.admins：本機測試用管理員（與 mock 相同）
+insert into app.admins (auth_user_id) select p.auth_user_id from public.profiles p where p.username in ('demo');
+
 -- tags
 insert into public.tags (id, name, name_key, category, is_preset, created_by, created_at) values
 (1, '初級會計', '初級會計', 'course', true, null, ((app.now_tpe()::date + (0)) + '00:00:00'::time)::timestamp(0)),
@@ -465,7 +468,7 @@ insert into public.posts (id, author_id, category, subcategory, title, body, nee
 (15, 11, 'recruit', '尋找專案組員', '黑客松組隊：還差一位後端', '這次的校園黑客松，我們組已經有前端和設計，只差一位後端工程師。我們打算用 Python 搭建 API 並串接資料庫，目標是在十二小時內完成可以展示的 demo。目前名額已經補齊，這篇先標記為已結束。之後如果有類似活動，會再開新的招募，也謝謝大家的關注。', '專案合作', 'any', array['weekend_day', 'weekend_night']::text[], 1, null, 'closed', ((app.now_tpe()::date + (-13)) + '14:00:00'::time)::timestamp(0), ((app.now_tpe()::date + (-13)) + '14:00:00'::time)::timestamp(0)),
 (16, 21, 'language', '韓文交流', '韓文初學者互相打氣', '剛開始學韓文三個月，發現最難的是發音和收音，常常看得懂字，唸出來卻完全不一樣。想找幾位同樣是初學的同學，每週晚上用線上通話互相唸課本、聽歌、練對話，順便打氣。不一定要很會，重點是願意開口。有興趣的留言，我們先建一個小群組。', '語言交換', 'online', array['weekday_night']::text[], null, null, null, ((app.now_tpe()::date + (-1)) + '21:10:00'::time)::timestamp(0), ((app.now_tpe()::date + (-1)) + '21:10:00'::time)::timestamp(0)),
 (17, 16, 'interest', '運動交流', '晨跑夥伴：政大河堤', '每週三、五早上六點半在政大河堤慢跑，配速不快，大約五到六公里，跑完會一起去附近吃早餐。目前大概三四個人固定來，想找能早起、想養成運動習慣的同學一起。不用報名，直接到現場就可以，下雨天就取消，會在群組通知。', '活動夥伴', 'offline', array['weekday_day', 'weekend_day']::text[], null, null, null, ((app.now_tpe()::date + (-3)) + '21:30:00'::time)::timestamp(0), ((app.now_tpe()::date + (-3)) + '21:30:00'::time)::timestamp(0)),
-(18, 22, 'recruit', '找讀書夥伴', '多益 800 衝刺讀書會', '想在暑假前考到多益 800，目前約 700 分上下，聽力還可以，閱讀常常時間不夠。打算組一個三到四人的線上讀書會，每週固定兩次，每次做一回模擬題，然後逐題檢討。我會負責整理時間表與題庫，大家照自己的進度來，不用一樣快。有興趣的同學歡迎留言。', '找讀書夥伴', 'online', array['weekday_night', 'weekend_day']::text[], 3, null, 'open', ((app.now_tpe()::date + (0)) + '14:08:16'::time)::timestamp(0), ((app.now_tpe()::date + (0)) + '14:08:16'::time)::timestamp(0));
+(18, 22, 'recruit', '找讀書夥伴', '多益 800 衝刺讀書會', '想在暑假前考到多益 800，目前約 700 分上下，聽力還可以，閱讀常常時間不夠。打算組一個三到四人的線上讀書會，每週固定兩次，每次做一回模擬題，然後逐題檢討。我會負責整理時間表與題庫，大家照自己的進度來，不用一樣快。有興趣的同學歡迎留言。', '找讀書夥伴', 'online', array['weekday_night', 'weekend_day']::text[], 3, null, 'open', ((app.now_tpe()::date + (-1)) + '23:31:53'::time)::timestamp(0), ((app.now_tpe()::date + (-1)) + '23:31:53'::time)::timestamp(0));
 
 -- post_tags
 insert into public.post_tags (post_id, tag_id) values
@@ -603,10 +606,10 @@ insert into public.post_likes (post_id, user_id, created_at) values
 (17, 13, ((app.now_tpe()::date + (-3)) + '22:40:00'::time)::timestamp(0)),
 (17, 18, ((app.now_tpe()::date + (-3)) + '23:20:00'::time)::timestamp(0)),
 (17, 19, ((app.now_tpe()::date + (-2)) + '00:00:00'::time)::timestamp(0)),
-(18, 1, ((app.now_tpe()::date + (0)) + '14:38:16'::time)::timestamp(0)),
-(18, 7, ((app.now_tpe()::date + (0)) + '14:58:16'::time)::timestamp(0)),
-(18, 9, ((app.now_tpe()::date + (0)) + '14:58:16'::time)::timestamp(0)),
-(18, 12, ((app.now_tpe()::date + (0)) + '14:58:16'::time)::timestamp(0));
+(18, 1, ((app.now_tpe()::date + (0)) + '00:01:53'::time)::timestamp(0)),
+(18, 7, ((app.now_tpe()::date + (0)) + '00:21:53'::time)::timestamp(0)),
+(18, 9, ((app.now_tpe()::date + (0)) + '00:21:53'::time)::timestamp(0)),
+(18, 12, ((app.now_tpe()::date + (0)) + '00:21:53'::time)::timestamp(0));
 
 -- post_comments
 insert into public.post_comments (id, post_id, author_id, parent_id, body, created_at) values
@@ -667,8 +670,8 @@ insert into public.post_comments (id, post_id, author_id, parent_id, body, creat
 (55, 16, 14, null, '收音可以先分辨 ㄱ、ㄴ、ㄹ、ㅁ 的差別，會比較有幫助。', ((app.now_tpe()::date + (-1)) + '23:40:00'::time)::timestamp(0)),
 (56, 17, 13, null, '我也住附近，下次可以加入嗎？', ((app.now_tpe()::date + (-3)) + '22:30:00'::time)::timestamp(0)),
 (57, 17, 16, 56, '歡迎！明天早上六點半河堤見。', ((app.now_tpe()::date + (-3)) + '23:00:00'::time)::timestamp(0)),
-(58, 18, 7, null, '閱讀也是我的弱項，我想加入！', ((app.now_tpe()::date + (0)) + '14:18:16'::time)::timestamp(0)),
-(59, 18, 22, 58, '好呀，先說說你的目標分數吧。', ((app.now_tpe()::date + (0)) + '14:28:16'::time)::timestamp(0));
+(58, 18, 7, null, '閱讀也是我的弱項，我想加入！', ((app.now_tpe()::date + (-1)) + '23:41:53'::time)::timestamp(0)),
+(59, 18, 22, 58, '好呀，先說說你的目標分數吧。', ((app.now_tpe()::date + (-1)) + '23:51:53'::time)::timestamp(0));
 
 -- saved_posts
 insert into public.saved_posts (user_id, post_id, created_at) values
@@ -753,6 +756,11 @@ insert into public.blocks (id, blocker_id, blocked_id, created_at) values
 (1, 1, 25, ((app.now_tpe()::date + (-1)) + '21:00:00'::time)::timestamp(0));
 
 -- reports
+insert into public.reports (id, reporter_id, target_user_id, reason, detail, status, created_at, resolved_at, resolved_by, resolution_note) values
+(1, 2, 12, 'spam', '一直私訊貼廣告連結', 'open', ((app.now_tpe()::date + (-3)) + '09:10:00'::time)::timestamp(0), null, null, ''),
+(2, 3, 12, 'harassment', '多次在社群留言攻擊別人', 'open', ((app.now_tpe()::date + (-2)) + '20:30:00'::time)::timestamp(0), null, null, ''),
+(3, 4, 9, 'fake', '頭像與個人簡介疑似盜用他人資料', 'open', ((app.now_tpe()::date + (-1)) + '14:05:00'::time)::timestamp(0), null, null, ''),
+(4, 2, 13, 'inappropriate', '', 'dismissed', ((app.now_tpe()::date + (-5)) + '11:00:00'::time)::timestamp(0), ((app.now_tpe()::date + (-4)) + '10:00:00'::time)::timestamp(0), 1, '內容沒有違規，略過');
 
 -- saved_users
 insert into public.saved_users (user_id, target_id, created_at) values

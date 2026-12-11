@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { PhGoogleLogo } from '@phosphor-icons/vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import PillButton from '@/components/ui/PillButton.vue'
 import TextField from '@/components/ui/TextField.vue'
@@ -118,7 +118,6 @@ async function onSubmit(): Promise<void> {
           :error="passwordError"
           :disabled="submitting"
         />
-        <RouterLink to="/forgot-password" class="text-link">忘記密碼？</RouterLink>
       </div>
 
       <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
@@ -130,10 +129,6 @@ async function onSubmit(): Promise<void> {
       <p v-if="showDemoHint" class="demo-hint">Demo 帳號：demo ／ demo1234</p>
     </form>
 
-    <template v-if="!isSupabase" #footer>
-      還沒有帳號？
-      <RouterLink to="/register" class="text-link">註冊</RouterLink>
-    </template>
   </AuthLayout>
 </template>
 

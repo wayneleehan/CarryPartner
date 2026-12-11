@@ -55,7 +55,7 @@ create temp table t_fn on commit drop as
   select p.oid, n.nspname, p.proname, p.prosecdef, p.proconfig, p.prosrc,
          p.oid::regprocedure::text as sig,
          (n.nspname = 'public' and p.proname like 'api\_%') as is_api,
-         (n.nspname = 'app' and p.oid::regprocedure::text in ('app.current_profile_id()', 'app.is_allowed_auth_user()', 'app.is_active_auth_user()', 'app.own_image_count()')) as is_policy_helper
+         (n.nspname = 'app' and p.oid::regprocedure::text in ('app.current_profile_id()', 'app.is_allowed_auth_user()', 'app.is_active_auth_user()', 'app.own_image_count()', 'app.can_manage_own_images()')) as is_policy_helper
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'app')
      and p.prokind in ('f', 'p')
@@ -80,14 +80,14 @@ select is(
   (select coalesce(array_agg(f.sig order by f.sig), '{}') from t_fn f
     where has_function_privilege('authenticated', f.oid, 'execute')
       and not f.is_api and not f.is_policy_helper),
-  '{}'::text[], 'authenticated 只能執行 public.api_*、無參數的 app.current_profile_id／is_allowed_auth_user／is_active_auth_user／own_image_count');
+  '{}'::text[], 'authenticated 只能執行 public.api_*、無參數的 app.current_profile_id／is_allowed_auth_user／is_active_auth_user／own_image_count／can_manage_own_images');
 
 select is(
   (select coalesce(array_agg(f.sig order by f.sig), '{}') from t_fn f
     where (f.is_api or f.is_policy_helper) and not has_function_privilege('authenticated', f.oid, 'execute')),
   '{}'::text[], '白名單函式 authenticated 都可執行');
 
-select is((select count(*)::int from t_fn where is_policy_helper), 4, 'policy helper 四支（皆無參數）都存在');
+select is((select count(*)::int from t_fn where is_policy_helper), 5, 'policy helper 五支（皆無參數）都存在');
 select is(
   (select count(*)::int from t_fn where nspname = 'app' and proname in ('is_allowed_auth_user', 'is_active_auth_user')
      and has_function_privilege('authenticated', oid, 'execute') and sig like '%(uuid)'),
@@ -108,8 +108,8 @@ select is(
 
 select is(
   (select coalesce(array_agg(f.sig order by f.sig), '{}') from t_fn f
-    where f.is_api and coalesce(substring(f.prosrc from 'app\.[a-z_]+\('), '') <> 'app.require_me('),
-  '{}'::text[], '每支 public.api_* 的第一個 app.* 呼叫都是 app.require_me()');
+    where f.is_api and coalesce(substring(f.prosrc from 'app\.[a-z_]+\('), '') not in ('app.require_me(', 'app.require_admin(')),
+  '{}'::text[], '每支 public.api_* 的第一個 app.* 呼叫都是 app.require_me() 或（管理員函式）app.require_admin()');
 
 select is(
   (select count(*)::int from pg_trigger t
@@ -152,8 +152,8 @@ insert into storage.objects (bucket_id, name) values ('images', current_setting(
 select tests.login_as(current_setting('t3.gmail')::bigint);
 select is(tests.keys(public.api_fetch_me()),
   tests.sorted(array['id','username','email','nickname','avatar_url','school','department','grade','bio',
-                     'collab_modes','time_slots','profile_completed','created_at']),
-  'gmail 帳號（任何網域）可取得 Me（13 個欄位）');
+                     'collab_modes','time_slots','profile_completed','created_at','is_admin']),
+  'gmail 帳號（任何網域）可取得 Me（14 個欄位）');
 select is((public.api_fetch_me() ->> 'email'), 'someone.t3@gmail.com', 'Me.email 來自 auth.users');
 
 select tests.login_as(current_setting('t3.mail')::bigint);

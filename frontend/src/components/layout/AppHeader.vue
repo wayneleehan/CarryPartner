@@ -94,8 +94,7 @@ onBeforeUnmount(() => {
           </RouterLink>
         </template>
         <template v-else>
-          <RouterLink to="/login" class="topbar__text-link">登入</RouterLink>
-          <RouterLink to="/register" class="topbar__text-link is-strong">註冊</RouterLink>
+          <RouterLink to="/login" class="topbar__text-link is-strong">登入</RouterLink>
         </template>
       </div>
     </div>
@@ -164,8 +163,7 @@ onBeforeUnmount(() => {
         </div>
       </template>
       <div v-else class="nav-pill__tools">
-        <RouterLink to="/login" class="nav-pill__ghost">登入</RouterLink>
-        <RouterLink to="/register" class="nav-pill__accent">註冊</RouterLink>
+        <RouterLink to="/login" class="nav-pill__accent">登入</RouterLink>
       </div>
     </div>
   </header>

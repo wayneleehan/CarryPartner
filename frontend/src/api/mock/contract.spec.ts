@@ -16,6 +16,8 @@ import { communityContentMock } from './handlers/communityContent'
 import { eventsMock } from './handlers/events'
 import { calendarMock } from './handlers/calendar'
 import { uploadsMock } from './handlers/uploads'
+import { adminMock } from './handlers/admin'
+import { pushMock } from './handlers/push'
 
 type Impl = Record<string, unknown>
 
@@ -41,7 +43,7 @@ interface Domain {
 const DOMAINS: Domain[] = [
   {
     name: 'auth',
-    methods: ['register', 'login', 'logout', 'fetchMe', 'changePassword'],
+    methods: ['register', 'login', 'logout', 'fetchMe', 'changePassword', 'deleteAccount'],
     mock: authMock as unknown as Impl,
     switchFile: () => asImpl(import('@/api/auth')),
     handlerFile: () => asImpl(import('./handlers/auth')),
@@ -152,6 +154,22 @@ const DOMAINS: Domain[] = [
     handlerExport: 'calendarMock',
   },
   {
+    name: 'admin',
+    methods: ['listReports', 'resolveReport', 'setUserActive'],
+    mock: adminMock as unknown as Impl,
+    switchFile: () => asImpl(import('@/api/admin')),
+    handlerFile: () => asImpl(import('./handlers/admin')),
+    handlerExport: 'adminMock',
+  },
+  {
+    name: 'push',
+    methods: ['savePushSubscription', 'deletePushSubscription', 'getPushStatus'],
+    mock: pushMock as unknown as Impl,
+    switchFile: () => asImpl(import('@/api/push')),
+    handlerFile: () => asImpl(import('./handlers/push')),
+    handlerExport: 'pushMock',
+  },
+  {
     name: 'uploads',
     methods: ['uploadImage'],
     mock: uploadsMock as unknown as Impl,
@@ -167,9 +185,9 @@ afterEach(() => {
 })
 
 describe('mock handler 物件的契約完整性（spec §12.9.2）', () => {
-  it('共 12 個領域，對應 12 個 handler 檔', () => {
+  it('共 14 個領域，對應 14 個 handler 檔', () => {
     expect(DOMAINS.map((d) => d.name).sort()).toEqual(
-      ['auth', 'calendar', 'communities', 'communityContent', 'discover', 'events', 'invitations', 'messages', 'posts', 'profile', 'uploads', 'users'],
+      ['admin', 'auth', 'calendar', 'communities', 'communityContent', 'discover', 'events', 'invitations', 'messages', 'posts', 'profile', 'push', 'uploads', 'users'],
     )
   })
 

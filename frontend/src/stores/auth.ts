@@ -4,8 +4,9 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as authApi from '@/api/auth'
 import { getToken, setToken, setUnauthorizedHandler } from '@/api/http'
-import type { LoginIn, Me, RegisterIn, TokenOut } from '@/api/types'
+import type { LoginIn, Me, TokenOut } from '@/api/types'
 import router from '@/router'
+import { releasePushSubscription } from '@/utils/push'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(getToken())
@@ -32,20 +33,25 @@ export const useAuthStore = defineStore('auth', () => {
     saveSession(await authApi.login(b))
   }
 
-  async function register(b: RegisterIn): Promise<void> {
-    saveSession(await authApi.register(b))
-  }
-
   async function loadMe(): Promise<void> {
     me.value = await authApi.fetchMe()
   }
 
   async function logout(): Promise<void> {
+    await releasePushSubscription() // 需在 session 失效前刪後端紀錄；內部吞錯
     try {
       await authApi.logout()
     } catch {
       // 忽略：本機仍要清除登入狀態
     }
+    clearSession()
+    await router.push('/login')
+  }
+
+  /** 永久刪除帳號：成功後清除登入狀態並回登入頁。 */
+  async function deleteAccount(confirm: string): Promise<void> {
+    await releasePushSubscription()
+    await authApi.deleteAccount(confirm)
     clearSession()
     await router.push('/login')
   }
@@ -58,5 +64,5 @@ export const useAuthStore = defineStore('auth', () => {
     void router.push({ path: '/login', query: { redirect: current.fullPath } })
   })
 
-  return { token, me, isLoggedIn, setMe, login, register, loadMe, logout }
+  return { token, me, isLoggedIn, setMe, login, loadMe, logout, deleteAccount }
 })

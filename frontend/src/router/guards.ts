@@ -26,6 +26,10 @@ export function installGuards(router: Router): void {
     if (to.meta.auth && !auth.isLoggedIn) {
       return { path: '/login', query: { redirect: to.fullPath } }
     }
+    // 管理員頁：前端只做導向，真正的權限由後端（403 forbidden）判斷
+    if (to.meta.admin && !auth.me?.is_admin) {
+      return { path: '/match' }
+    }
     if (to.meta.guest && auth.isLoggedIn) {
       return { path: '/match' }
     }

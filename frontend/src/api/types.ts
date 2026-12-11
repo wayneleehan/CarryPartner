@@ -73,6 +73,8 @@ export interface Me extends UserSummary {
   time_slots: TimeSlot[];
   created_at: DateTimeStr;
   profile_completed: boolean;
+  /** 是否為管理員（app.admins）；只影響是否顯示「檢舉管理」入口，權限仍由後端判斷。 */
+  is_admin: boolean;
 }
 export interface RegisterIn { username: string; email: string; password: string; nickname: string }
 export interface LoginIn { login: string; password: string }
@@ -120,7 +122,34 @@ export interface MyBadge {
 }
 export interface BadgeGiveIn { badge_type: BadgeType }
 export interface ReportIn { target_user_id: number; reason: ReportReason; detail?: string }
+
+// ===== 檢舉管理（管理員）=====
+export type ReportStatus = 'open' | 'dismissed' | 'actioned';
+/** open＝待處理；resolved＝dismissed＋actioned（已處理）。 */
+export type AdminReportFilter = ReportStatus | 'resolved';
+export interface AdminReport {
+  id: number;
+  status: ReportStatus;
+  reason: ReportReason;
+  detail: string;
+  created_at: DateTimeStr;
+  reporter: UserSummary;
+  target: UserSummary;
+  /** 被檢舉者目前是否啟用（false＝已停用）。 */
+  target_is_active: boolean;
+  /** 同一被檢舉者累計被檢舉次數（含已處理）。 */
+  target_report_count: number;
+  resolved_at: DateTimeStr | null;
+  resolution_note: string;
+}
+export interface AdminReportQuery { status?: AdminReportFilter; page?: number; page_size?: number }
+export interface ResolveReportIn { action: 'dismiss' | 'suspend'; note?: string }
 export interface IdOut { id: number }
+
+// ===== 推播 =====
+export interface PushSubscriptionIn { endpoint: string; p256dh: string; auth: string; user_agent?: string }
+/** 本人目前的訂閱數（跨裝置）。 */
+export interface PushStatus { count: number }
 
 // ===== 探索、搜尋、媒合 §7.5 =====
 export interface PeopleQuery {

@@ -2,6 +2,10 @@
 // 所有 http 實作與 mock handler 都必須實作這裡的介面；頁面只透過切換檔（@/api/<domain>）呼叫。
 import type {
   AcceptOut,
+  AdminReport,
+  AdminReportQuery,
+  PushStatus,
+  PushSubscriptionIn,
   Announcement,
   AnnouncementIn,
   AnnouncementUpdateIn,
@@ -65,6 +69,7 @@ import type {
   PublicPeers,
   RegisterIn,
   ReportIn,
+  ResolveReportIn,
   RoleUpdateIn,
   RsvpIn,
   RsvpOut,
@@ -90,6 +95,8 @@ export interface AuthApi {
   logout(): Promise<void>
   fetchMe(): Promise<Me>
   changePassword(b: ChangePasswordIn): Promise<void>
+  /** 永久刪除自己的帳號與所有資料；confirm 必須等於本人 username。 */
+  deleteAccount(confirm: string): Promise<void>
 }
 
 // ===== profile（§7.2）=====
@@ -229,6 +236,23 @@ export interface CalendarApi {
   createExchange(b: ExchangeCreateIn): Promise<ExchangeRecord>
   deleteExchange(id: number): Promise<void>
   getCounters(): Promise<Counters>
+}
+
+// ===== admin（檢舉管理；僅管理員，其餘 403 `forbidden`）=====
+export interface AdminApi {
+  listReports(q?: AdminReportQuery): Promise<Page<AdminReport>>
+  /** dismiss＝略過；suspend＝停用被檢舉者並標為已處理。回傳更新後的檢舉。 */
+  resolveReport(id: number, b: ResolveReportIn): Promise<AdminReport>
+  /** 停用／恢復帳號；不可停用自己。 */
+  setUserActive(userId: number, active: boolean): Promise<void>
+}
+
+// ===== push（Web Push 訂閱；實際發送由後端 Edge Function 負責）=====
+export interface PushApi {
+  /** 新增或更新訂閱（endpoint 必須 https）；每人最多 10 筆，超過刪最舊。 */
+  savePushSubscription(b: PushSubscriptionIn): Promise<PushStatus>
+  deletePushSubscription(endpoint: string): Promise<PushStatus>
+  getPushStatus(): Promise<PushStatus>
 }
 
 // ===== uploads（§7.13）=====

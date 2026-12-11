@@ -8,4 +8,5 @@ export const authHttp: AuthApi = {
   logout: () => api<void>('/api/auth/logout', { method: 'POST' }),
   fetchMe: () => api<Me>('/api/auth/me'),
   changePassword: (b) => api<void>('/api/auth/change-password', { method: 'POST', body: b }),
+  deleteAccount: (confirm) => api<void>('/api/auth/account', { method: 'DELETE', body: { confirm } }),
 }

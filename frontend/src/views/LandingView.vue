@@ -15,8 +15,7 @@ const demoCover = `${import.meta.env.BASE_URL}demo/cover-01.jpg`
           嘎哩伴讀幫你找到同校、同課、同目標的學伴。課程、語言、技能、興趣與專案合作，一起學，比較不孤單。
         </p>
         <div class="hero-actions">
-          <PillButton to="/register" variant="solid" size="lg">註冊</PillButton>
-          <PillButton to="/login" size="lg">登入</PillButton>
+          <PillButton to="/login" variant="solid" size="lg">開始使用</PillButton>
         </div>
       </div>
 

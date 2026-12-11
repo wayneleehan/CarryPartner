@@ -4,6 +4,8 @@ import { installGuards } from './guards'
 declare module 'vue-router' {
   interface RouteMeta {
     auth?: boolean
+    /** 只有管理員可進入；其他人導回 /match */
+    admin?: boolean
     guest?: boolean
     title?: string
     /** 沉浸式頁面（配對）：不顯示 footer、不套頁面內距 */
@@ -28,18 +30,9 @@ const router = createRouter({
       component: () => import('@/views/LoginView.vue'),
       meta: { guest: true, title: '登入' },
     },
-    {
-      path: '/register',
-      name: 'register',
-      component: () => import('@/views/RegisterView.vue'),
-      meta: { guest: true, title: '註冊' },
-    },
-    {
-      path: '/forgot-password',
-      name: 'forgot-password',
-      component: () => import('@/views/ForgotPasswordView.vue'),
-      meta: { guest: true, title: '忘記密碼' },
-    },
+    // 已移除站內註冊／忘記密碼：舊網址導回登入頁
+    { path: '/register', redirect: '/login' },
+    { path: '/forgot-password', redirect: '/login' },
     {
       path: '/match',
       name: 'match',
@@ -223,6 +216,12 @@ const router = createRouter({
       name: 'settings',
       component: () => import('@/views/SettingsView.vue'),
       meta: { auth: true, title: '設定' },
+    },
+    {
+      path: '/admin/reports',
+      name: 'admin-reports',
+      component: () => import('@/views/AdminReportsView.vue'),
+      meta: { auth: true, admin: true, title: '檢舉管理' },
     },
     {
       path: '/:pathMatch(.*)*',

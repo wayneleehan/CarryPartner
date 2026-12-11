@@ -26,6 +26,7 @@ import type {
   UserRow,
   UserTagRow,
 } from '../schema'
+import { isMockAdmin } from '../admins'
 import type { MatchProfile } from '../logic/matching'
 import {
   connectionStatus,
@@ -88,6 +89,7 @@ export function me(db: MockDb, userId: number): Me {
     time_slots: [...u.time_slots],
     created_at: u.created_at,
     profile_completed: profileCompleted(db, userId),
+    is_admin: isMockAdmin(u),
   }
 }
 

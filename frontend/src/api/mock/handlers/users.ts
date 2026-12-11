@@ -144,6 +144,9 @@ export const usersMock: UsersApi = {
         detail: (b.detail ?? '').trim(),
         status: 'open',
         created_at: nowStr(),
+        resolved_at: null,
+        resolved_by: null,
+        resolution_note: '',
       })
       return { id }
     }),

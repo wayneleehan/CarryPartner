@@ -108,10 +108,11 @@ describe('LoginView', () => {
     expect(router.currentRoute.value.fullPath).toBe('/login')
   })
 
-  it('links to the forgot-password placeholder', async () => {
+  it('has no register or forgot-password links', async () => {
     const { wrapper } = await mountAt('/login')
-    const link = wrapper.findAll('a').find((a) => a.text() === '忘記密碼？')
-    expect(link?.attributes('href')).toBe('/forgot-password')
+    const hrefs = wrapper.findAll('a').map((a) => a.attributes('href'))
+    expect(hrefs).not.toContain('/register')
+    expect(hrefs).not.toContain('/forgot-password')
   })
 
   describe('supabase mode', () => {

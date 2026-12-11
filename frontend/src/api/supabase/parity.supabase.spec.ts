@@ -12,6 +12,7 @@ import { setToken } from '../token'
 import { getDb } from '../mock/db'
 import { mockToken } from '../mock/context'
 import { useMockSession } from '../mock/testing'
+import { adminMock } from '../mock/handlers/admin'
 import { authMock } from '../mock/handlers/auth'
 import { calendarMock } from '../mock/handlers/calendar'
 import { communitiesMock } from '../mock/handlers/communities'
@@ -24,6 +25,9 @@ import { postsMock } from '../mock/handlers/posts'
 import { profileMock } from '../mock/handlers/profile'
 import { usersMock } from '../mock/handlers/users'
 import { at, todayTaipei } from '../mock/clock'
+import { adminSupabase } from './admin'
+import { pushMock, resetMockPush } from '../mock/handlers/push'
+import { pushSupabase } from './push'
 import { authSupabase } from './auth'
 import { calendarSupabase } from './calendar'
 import { getSupabase } from './client'
@@ -50,18 +54,20 @@ interface Api {
   content: typeof communityContentMock
   events: typeof eventsMock
   calendar: typeof calendarMock
+  admin: typeof adminMock
+  push: typeof pushMock
 }
 
 const mock: Api = {
   auth: authMock, profile: profileMock, users: usersMock, discover: discoverMock, invitations: invitationsMock,
   messages: messagesMock, posts: postsMock, communities: communitiesMock, content: communityContentMock,
-  events: eventsMock, calendar: calendarMock,
+  events: eventsMock, calendar: calendarMock, admin: adminMock, push: pushMock,
 }
 const sb: Api = {
   auth: authSupabase, profile: profileSupabase, users: usersSupabase, discover: discoverSupabase,
   invitations: invitationsSupabase, messages: messagesSupabase, posts: postsSupabase,
   communities: communitiesSupabase, content: communityContentSupabase, events: eventsSupabase,
-  calendar: calendarSupabase,
+  calendar: calendarSupabase, admin: adminSupabase, push: pushSupabase,
 }
 
 // ===== 排除清單（≤ 10 項；每一項都要寫理由）=====
@@ -83,6 +89,7 @@ const VOLATILE_KEYS: readonly { key: string; why: string }[] = [
   { key: 'responded_at', why: '同上' },
   { key: 'joined_at', why: '同上' },
   { key: 'read_at', why: '同上' },
+  { key: 'resolved_at', why: '同上（檢舉處理時間）' },
   { key: 'invite_code', why: '隨機產生' },
   { key: 'url', why: '上傳 URL 含各自的 host 與隨機檔名（本檔不測上傳；上傳在 realtime／storage e2e 與 uploads.spec 驗證）' },
 ]
@@ -270,6 +277,9 @@ const READS: Call[] = [
   ['calendar.checkConflicts', (a) => a.calendar.checkConflicts({ start_at: at(2, '00:00'), end_at: at(2, '23:59') })],
   ['calendar.listExchanges', (a) => a.calendar.listExchanges()],
   ['calendar.getCounters', (a) => a.calendar.getCounters()],
+  ['admin.listReports 待處理', (a) => a.admin.listReports()],
+  ['admin.listReports 第 2 頁（page_size=2）', (a) => a.admin.listReports({ status: 'open', page: 2, page_size: 2 })],
+  ['admin.listReports 非法 status → 錯誤', (a) => a.admin.listReports({ status: 'bogus' as never })],
 ]
 
 describe('讀取對等：demo 以相同參數呼叫 mock 與 supabase', () => {
@@ -493,5 +503,67 @@ describe('寫入情境對等', () => {
       ],
     )
     void idOf
+  })
+  it('7. 刪除帳號：確認字串錯誤 → 422（不實際刪除）', async () => {
+    await runScenario(
+      [
+        { name: '確認字串錯誤 → 錯誤', as: 'demo', call: (a) => a.auth.deleteAccount('not-my-username') },
+        { name: '帳號仍在', call: async (a) => (await a.auth.fetchMe()).username },
+      ],
+      [],
+    )
+  })
+
+  it('8. 檢舉管理：略過、停用、恢復、權限', async () => {
+    // 寫入檢舉受每位檢舉者每日 20 次的限制；這個情境 yuki、boyu 各送 1 筆。
+    // 檢舉永遠留在 supabase（API 沒有刪除），所以只比對這兩筆的內容，累計數只比對「≥ 1」。
+    const mine = (a: Api, id: number) => a.admin.listReports({ page_size: 50 }).then((p) => p.items.find((r) => r.id === id) ?? null)
+    const trimCount = <T extends { target_report_count: number } | null>(r: T) =>
+      r && { ...r, target_report_count: r.target_report_count >= 1 }
+    await runScenario(
+      [
+        {
+          name: 'yuki 檢舉 yating', as: 'yuki',
+          call: async (a, c) => { const r = await a.users.reportUser({ target_user_id: 14, reason: 'spam', detail: '對等測試' }); c.r1 = r.id; return r },
+        },
+        { name: '非管理員不能列出 → 403', call: (a) => a.admin.listReports() },
+        { name: '非管理員不能處理 → 403', call: (a, c) => a.admin.resolveReport(c.r1 as number, { action: 'dismiss' }) },
+        { name: 'demo 看到這筆待處理', as: 'demo', call: async (a, c) => trimCount(await mine(a, c.r1 as number)) },
+        { name: '略過（備註會 trim）', call: (a, c) => a.admin.resolveReport(c.r1 as number, { action: 'dismiss', note: ' 查無違規 ' }) },
+        { name: '已處理再處理 → 409', call: (a, c) => a.admin.resolveReport(c.r1 as number, { action: 'suspend' }) },
+        { name: '找不到檢舉 → 404', call: (a) => a.admin.resolveReport(999999, { action: 'dismiss' }) },
+        { name: '備註過長 → 422', call: (a) => a.admin.resolveReport(1, { action: 'dismiss', note: 'x'.repeat(501) }) },
+        {
+          name: 'boyu 檢舉 yating', as: 'boyu',
+          call: async (a, c) => { const r = await a.users.reportUser({ target_user_id: 14, reason: 'fake', detail: '對等測試 2' }); c.r2 = r.id; return r },
+        },
+        { name: '停用被檢舉者', as: 'demo', call: (a, c) => a.admin.resolveReport(c.r2 as number, { action: 'suspend', note: '重複違規' }) },
+        { name: '被停用者呼叫 API → 401', as: 'yating', call: (a) => a.auth.fetchMe() },
+        { name: '不能停用自己 → 400', as: 'demo', call: (a) => a.admin.setUserActive(1, false) },
+        { name: '找不到使用者 → 404', call: (a) => a.admin.setUserActive(999999, true) },
+        { name: '恢復', call: (a) => a.admin.setUserActive(14, true) },
+        { name: '恢復後可再呼叫 API', as: 'yating', call: async (a) => (await a.auth.fetchMe()).username },
+      ],
+      [{ name: '清理', as: 'demo', call: (a) => a.admin.setUserActive(14, true).catch(() => undefined) }],
+    )
+  })
+
+  it('9. 推播訂閱：新增、覆蓋、刪除、非 https、權限', async () => {
+    resetMockPush()
+    const e = (n: number) => `https://push.parity.test/${n}`
+    const sub = (n: number) => ({ endpoint: e(n), p256dh: 'k', auth: 'a' })
+    await runScenario(
+      [
+        { name: '起初 0 筆', as: 'yuki', call: (a) => a.push.getPushStatus() },
+        { name: '新增', call: (a) => a.push.savePushSubscription(sub(1)) },
+        { name: '同 endpoint 覆蓋', call: (a) => a.push.savePushSubscription(sub(1)) },
+        { name: 'http endpoint → 422', call: (a) => a.push.savePushSubscription({ ...sub(2), endpoint: 'http://push.parity.test/2' }) },
+        { name: '別人看不到', as: 'boyu', call: (a) => a.push.getPushStatus() },
+        { name: '別人刪不掉', call: (a) => a.push.deletePushSubscription(e(1)) },
+        { name: '刪除自己的', as: 'yuki', call: (a) => a.push.deletePushSubscription(e(1)) },
+        { name: '刪除後 0 筆', call: (a) => a.push.getPushStatus() },
+      ],
+      [{ name: '清理', as: 'yuki', call: (a) => a.push.deletePushSubscription(e(1)).catch(() => undefined) }],
+    )
   })
 })
