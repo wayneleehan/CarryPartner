@@ -1,0 +1,25 @@
+# Node
+node_modules/
+dist/
+.env.local
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.db
+uploads/
+.env
+
+# OS
+.DS_Store
+
+# 規劃文件只留本機，不推上 GitHub
+docs/
+# 課程需求 PDF 只留本機
+*.pdf
+
+# Supabase（本機 CLI 產物與祕密）
+supabase/.env
+supabase/.temp/
+supabase/.branches/
