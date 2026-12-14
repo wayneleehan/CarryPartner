@@ -105,7 +105,7 @@ describe('CommunitiesView', () => {
     })
     await flushPromises()
 
-    const topic = wrapper.findAll('.cat')[0]
+    const topic = wrapper.findAll('.topic')[0]
     await topic.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.category).toBe('course')

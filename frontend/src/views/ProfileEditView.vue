@@ -30,8 +30,8 @@ type TagGroup = 'have' | 'want' | 'need'
 // 流程一 onboarding 的四個步驟（spec §12.2、plan F22）
 const STEPS: { n: Step; label: string }[] = [
   { n: 1, label: '基本資料' },
-  { n: 2, label: '我會的' },
-  { n: 3, label: '我想學' },
+  { n: 2, label: '擅長' },
+  { n: 3, label: '想學' },
   { n: 4, label: '偏好' },
 ]
 
@@ -269,15 +269,9 @@ async function saveAll(): Promise<void> {
 <template>
   <div class="profile-edit container">
     <header class="profile-edit__head">
-      <p v-if="isOnboarding" class="eyebrow">歡迎加入嘎哩伴讀</p>
       <h1 class="h1 profile-edit__title">{{ isOnboarding ? '建立你的 Profile' : '編輯 Profile' }}</h1>
-      <p class="profile-edit__lead">
-        <template v-if="isOnboarding">
-          四個步驟，讓同學更快認識你。之後隨時都能再修改。
-        </template>
-        <template v-else>
-          基本資料與合作偏好按「儲存」才會更新；標籤的新增、修改與刪除會立即生效。
-        </template>
+      <p v-if="!isOnboarding" class="profile-edit__lead">
+        基本資料與合作偏好按「儲存」才會更新；標籤的新增、修改與刪除會立即生效。
       </p>
     </header>
 
@@ -423,38 +417,28 @@ async function saveAll(): Promise<void> {
   gap: 0;
 }
 
-/* 步驟：四顆 pill，目前＝薄荷底＋ink 邊框＋字 600，已完成＝✓；手機可橫向捲動 */
-.steps {
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-
-.steps::-webkit-scrollbar {
-  display: none;
-}
-
+/* 步驟：四顆等寬 pill，任何寬度都塞得下，不需橫向捲動 */
 .steps__list {
-  display: flex;
-  gap: var(--sp-2);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   margin: 0;
   padding: var(--sp-1) 0;
   list-style: none;
-  min-width: max-content;
 }
 
 .steps__item-wrap {
-  flex: 1 1 0;
+  min-width: 0;
 }
 
 .steps__item {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-2);
+  gap: 6px;
   width: 100%;
   min-height: 44px;
-  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) 6px;
   border: 1.5px solid transparent;
   border-radius: var(--r-pill);
   background: var(--fill);

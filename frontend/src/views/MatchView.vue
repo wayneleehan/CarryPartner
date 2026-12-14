@@ -4,12 +4,14 @@ import { RouterLink, useRoute } from 'vue-router'
 import { PhSlidersHorizontal } from '@phosphor-icons/vue'
 import type { UserCard } from '@/api/types'
 import MatchActions from '@/components/match/MatchActions.vue'
+import MatchDetailBody from '@/components/match/MatchDetailBody.vue'
 import MatchDetailSheet from '@/components/match/MatchDetailSheet.vue'
 import MatchEmpty from '@/components/match/MatchEmpty.vue'
 import SwipeDeck from '@/components/match/SwipeDeck.vue'
 import UndoBar from '@/components/match/UndoBar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { UNDO_WINDOW_MS, useMatchDeck } from '@/composables/useMatchDeck'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import type { SwipeDir } from '@/composables/useSwipe'
 import { useAuthStore } from '@/stores/auth'
 
@@ -46,8 +48,11 @@ function onCommitted(dir: SwipeDir, card: UserCard): void {
   }
 }
 
+// 桌機（≥1024）：詳細資料常駐在卡片右側，不再另開 sheet
+const wide = useMediaQuery('(min-width: 1024px)')
+
 function openDetail(): void {
-  if (!deck.current.value) return
+  if (!deck.current.value || wide.value) return
   detailCard.value = deck.current.value
   detailOpen.value = true
 }
@@ -138,7 +143,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="match" aria-labelledby="match-title">
+  <section class="match" :class="{ 'has-side': showDeck }" aria-labelledby="match-title">
     <header class="match__top">
       <h1 id="match-title" class="match__title">配對</h1>
       <div class="match__top-end">
@@ -209,7 +214,13 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <p class="match__hint">← 略過　→ 邀請　空白鍵 詳細</p>
+    <p class="match__hint">← 略過　→ 邀請{{ wide ? '' : '　空白鍵 詳細' }}</p>
+
+    <aside v-if="showDeck && deck.current.value" class="match__side" aria-label="推薦對象詳細資料">
+      <Transition name="side-swap" mode="out-in">
+        <MatchDetailBody :key="deck.current.value.id" :card="deck.current.value" />
+      </Transition>
+    </aside>
 
     <p class="sr-only" aria-live="polite">{{ deck.announcement.value }}</p>
 
@@ -362,6 +373,11 @@ onBeforeUnmount(() => {
   border: 0;
 }
 
+/* 桌機側欄預設不顯示（手機用 sheet） */
+.match__side {
+  display: none;
+}
+
 /* 桌機：置中的 ~420px 卡片，鍵盤提示 */
 @media (min-width: 768px) {
   .match {
@@ -395,6 +411,59 @@ onBeforeUnmount(() => {
     margin: var(--sp-3) 0 0;
     font-size: var(--fs-xs);
     color: var(--muted);
+  }
+}
+
+/* 寬桌機：左卡片＋右側常駐詳細資料，善用橫向空間 */
+@media (min-width: 1024px) {
+  .match.has-side {
+    display: grid;
+    grid-template-columns: 420px minmax(320px, 400px);
+    grid-template-rows: auto auto auto auto;
+    column-gap: 48px;
+    align-content: center;
+    justify-content: center;
+    align-items: start;
+  }
+  .match.has-side > .match__top,
+  .match.has-side > .match__stage,
+  .match.has-side > .match__dock,
+  .match.has-side > .match__hint {
+    grid-column: 1;
+    justify-self: center;
+  }
+  .match.has-side > .match__hint {
+    text-align: center;
+  }
+  /* 詳細資料已常駐右側，「i」按鈕不需要 */
+  .match.has-side :deep(.act--info) {
+    display: none;
+  }
+  .match__side {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    display: block;
+    max-height: max(360px, min(640px, calc(100dvh - 280px)));
+    margin-top: var(--sp-2);
+    padding: var(--sp-6);
+    overflow-y: auto;
+    background: var(--surface);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-1, 0 1px 2px rgba(20, 18, 16, 0.06));
+    scrollbar-width: thin;
+  }
+  .side-swap-enter-active,
+  .side-swap-leave-active {
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  .side-swap-enter-from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .side-swap-leave-to {
+    opacity: 0;
   }
 }
 </style>

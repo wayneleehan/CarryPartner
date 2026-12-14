@@ -7,6 +7,7 @@ import type { EventDetail, EventQuery, EventSummary, EventType } from '@/api/typ
 import { EVENT_TYPE_LABELS } from '@/constants'
 import CommunityEventSwitch from '@/components/communities/CommunityEventSwitch.vue'
 import EventList from '@/components/events/EventList.vue'
+import WeekCalendar from '@/components/events/WeekCalendar.vue'
 import { parseEventId } from '@/components/events/eventModel'
 import EventPanel from '@/components/domain/EventPanel.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -14,7 +15,6 @@ import PillButton from '@/components/ui/PillButton.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import SidePeek from '@/components/ui/SidePeek.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
-import TextFilterBar from '@/components/ui/TextFilterBar.vue'
 import { useToastStore } from '@/stores/toast'
 
 const PAGE_SIZE = 20
@@ -23,53 +23,16 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
 
-type FilterValue = string | string[]
-const filters = ref<Record<string, FilterValue>>({ scope: 'upcoming', mine: '', type: '' })
-
-const filterGroups = [
-  {
-    key: 'scope',
-    label: '時間',
-    options: [
-      { value: 'upcoming', label: '即將到來' },
-      { value: 'past', label: '過去' },
-    ],
-  },
-  {
-    key: 'mine',
-    label: '我的',
-    options: [
-      { value: 'attending', label: '我參加的' },
-      { value: 'hosting', label: '我主辦的' },
-    ],
-  },
-  {
-    key: 'type',
-    label: '類型',
-    options: Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => ({ value, label })),
-  },
+// 探索活動只保留「類型」篩選（空字串＝全部），一律顯示即將到來的活動
+const typeFilter = ref<EventType | ''>('')
+const typeOptions = [
+  { value: '' as const, label: '全部' },
+  ...(Object.entries(EVENT_TYPE_LABELS) as [EventType, string][]).map(([value, label]) => ({ value, label })),
 ]
 
-function filterText(key: string): string {
-  const value = filters.value[key]
-  return typeof value === 'string' ? value : ''
-}
-
-/** 單選群組再點一次會變成空字串；時間範圍不允許空白，回到「即將到來」。 */
-function onFilterChange(next: Record<string, FilterValue>): void {
-  filters.value = { ...next, scope: typeof next.scope === 'string' && next.scope ? next.scope : 'upcoming' }
-}
-
 function buildQuery(page: number): EventQuery {
-  const query: EventQuery = {
-    scope: filterText('scope') === 'past' ? 'past' : 'upcoming',
-    page,
-    page_size: PAGE_SIZE,
-  }
-  const mine = filterText('mine')
-  if (mine === 'hosting' || mine === 'attending') query.mine = mine
-  const type = filterText('type')
-  if (type) query.event_type = type as EventType
+  const query: EventQuery = { scope: 'upcoming', page, page_size: PAGE_SIZE }
+  if (typeFilter.value) query.event_type = typeFilter.value
   return query
 }
 
@@ -119,7 +82,7 @@ async function loadMore(): Promise<void> {
   }
 }
 
-watch(filters, () => { void reload() }, { deep: true })
+watch(typeFilter, () => { void reload() })
 void reload()
 
 // 側滑面板的開關存在 URL（?event=<id>），可分享、重新整理後仍保持開啟。
@@ -143,8 +106,12 @@ function closeEvent(): void {
   void router.replace({ query })
 }
 
+const week = ref<InstanceType<typeof WeekCalendar> | null>(null)
+
 function onChanged(detail: EventDetail): void {
   items.value = items.value.map((e) => (e.id === detail.id ? detail : e))
+  // 報名／取消後周曆也要跟著變
+  void week.value?.reload()
 }
 </script>
 
@@ -158,12 +125,23 @@ function onChanged(detail: EventDetail): void {
       </template>
     </SectionHeading>
 
-    <TextFilterBar
-      class="events-page__filters"
-      :groups="filterGroups"
-      :model-value="filters"
-      @update:model-value="onFilterChange"
-    />
+    <WeekCalendar ref="week" @open="openEvent" />
+
+    <h2 class="events-page__sub">探索活動</h2>
+
+    <div class="events-page__types" role="group" aria-label="活動類型">
+      <button
+        v-for="opt in typeOptions"
+        :key="opt.value || 'all'"
+        type="button"
+        class="type-chip"
+        :class="{ 'is-on': typeFilter === opt.value }"
+        :aria-pressed="typeFilter === opt.value"
+        @click="typeFilter = opt.value"
+      >
+        {{ opt.label }}
+      </button>
+    </div>
 
     <div v-if="status === 'loading' && items.length === 0" class="events-page__skeleton" aria-busy="true">
       <Skeleton v-for="n in 4" :key="n" shape="line" />
@@ -209,6 +187,45 @@ function onChanged(detail: EventDetail): void {
 
 .events-page > :deep(.ces) {
   justify-self: start;
+}
+
+.events-page__sub {
+  margin: var(--sp-3) 0 calc(var(--sp-2) * -1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.events-page__types {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-inline: calc(var(--page-x) * -1);
+  padding-inline: var(--page-x);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.events-page__types::-webkit-scrollbar {
+  display: none;
+}
+.type-chip {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.type-chip:hover {
+  background: var(--fill-strong);
+}
+.type-chip.is-on {
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .events-page__skeleton {

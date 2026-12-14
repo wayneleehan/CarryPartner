@@ -69,3 +69,12 @@ defineProps<{ active: 'communities' | 'events' }>()
   }
 }
 </style>
+
+<style scoped>
+/* 桌機頂部導覽已有「社群／活動」，不重複顯示；手機沒有，保留 */
+@media (min-width: 768px) {
+  .ces {
+    display: none;
+  }
+}
+</style>

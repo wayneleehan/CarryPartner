@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { PhList, PhPlus } from '@phosphor-icons/vue'
 import { getRecommendedCommunities, listCommunities } from '@/api/communities'
 import { ApiError } from '@/api/errors'
 import type { CommunityCategory, CommunitySummary } from '@/api/types'
 import { COMMUNITY_CATEGORY_LABELS } from '@/constants'
 import { useToastStore } from '@/stores/toast'
-import CommunityCategoryGrid from '@/components/communities/CommunityCategoryGrid.vue'
+import CommunityFilters from '@/components/communities/CommunityFilters.vue'
 import CommunityEventSwitch from '@/components/communities/CommunityEventSwitch.vue'
 import CommunityTile from '@/components/domain/CommunityTile.vue'
 import PillButton from '@/components/ui/PillButton.vue'
 import SearchInput from '@/components/ui/SearchInput.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
-import TextFilterBar from '@/components/ui/TextFilterBar.vue'
+import BottomSheet from '@/components/ui/BottomSheet.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 
@@ -78,12 +79,8 @@ function clearFilters(): void {
   patchFilters({ q: '', category: '', visibility: '', sort: 'popular', mine: false })
 }
 
+// 分類由「熱門主題」負責，這裡只放其餘篩選
 const FILTER_GROUPS = [
-  {
-    key: 'category',
-    label: '分類',
-    options: CATEGORY_KEYS.map((key) => ({ value: key, label: COMMUNITY_CATEGORY_LABELS[key] })),
-  },
   {
     key: 'visibility',
     label: '公開／私密',
@@ -142,9 +139,12 @@ function onSearch(value: string): void {
   patchFilters({ q: value.trim() })
 }
 
-function onTopicSelect(category: CommunityCategory): void {
-  patchFilters({ category: filters.value.category === category ? '' : category })
-}
+// 手機：左下角浮動按鈕打開「主題與篩選」sheet
+const sheetOpen = ref(false)
+const activeCount = computed(() => {
+  const f = filters.value
+  return [f.category, f.visibility, f.sort === 'newest' ? 'newest' : '', f.mine ? 'mine' : ''].filter(Boolean).length
+})
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError ? error.detail : '發生錯誤，請稍後再試'
@@ -254,39 +254,33 @@ const sectionEyebrow = computed(() =>
 
 <template>
   <section class="container communities">
-    <header class="communities__head">
-      <CommunityEventSwitch active="communities" />
-      <SectionHeading :level="1" title="探索社群">
-        <template #actions>
-          <PillButton :to="{ name: 'community-new' }" variant="outline" size="md">建立社群</PillButton>
-        </template>
-      </SectionHeading>
-      <p class="communities__sub">找到有共同興趣、目標與學習方向的人。</p>
-      <div class="communities__search">
-        <SearchInput
-          v-model="draftQ"
-          placeholder="搜尋社群或興趣主題"
-          @submit="onSearch"
-        />
-      </div>
-    </header>
+    <!-- 手機沒有頂部導覽可到「活動」，保留切換；桌機與 header 重複，隱藏 -->
+    <CommunityEventSwitch active="communities" class="communities__switch" />
 
-    <section class="communities__block">
-      <SectionHeading :level="2" title="熱門主題" />
-      <div class="communities__topics">
-        <CommunityCategoryGrid
+    <div class="communities__layout">
+      <aside class="communities__side" aria-label="主題與篩選">
+        <CommunityFilters
           :counts="topicCounts"
-          :active="filters.category"
-          @select="onTopicSelect"
+          :groups="FILTER_GROUPS"
+          :model-value="filterModel"
+          :has-active="hasActiveFilter"
+          @update:model-value="onFilterUpdate"
+          @clear="clearFilters"
         />
-      </div>
-    </section>
+      </aside>
 
-    <section class="communities__block">
-      <TextFilterBar :groups="FILTER_GROUPS" :model-value="filterModel" @update:model-value="onFilterUpdate" />
-    </section>
+      <div class="communities__main">
+        <header class="communities__head">
+          <SectionHeading :level="1" title="探索社群" />
+          <SearchInput
+            v-model="draftQ"
+            class="communities__search"
+            placeholder="搜尋社群或興趣主題"
+            @submit="onSearch"
+          />
+        </header>
 
-    <section class="communities__block">
+        <section class="communities__block">
       <SectionHeading :level="2" title="推薦社群" />
 
       <div v-if="recStatus === 'loading'" class="grouped" aria-busy="true">
@@ -316,7 +310,7 @@ const sectionEyebrow = computed(() =>
       </div>
     </section>
 
-    <section class="communities__block">
+        <section class="communities__block">
       <SectionHeading
         :level="2"
         :title="sectionTitle"
@@ -363,6 +357,36 @@ const sectionEyebrow = computed(() =>
         </div>
       </template>
     </section>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="communities-fab communities-fab--menu"
+      aria-label="主題與篩選"
+      aria-haspopup="dialog"
+      @click="sheetOpen = true"
+    >
+      <PhList :size="22" weight="bold" aria-hidden="true" />
+      <span v-if="activeCount > 0" class="communities-fab__count" aria-hidden="true">{{ activeCount }}</span>
+    </button>
+    <RouterLink :to="{ name: 'community-new' }" class="communities-fab communities-fab--add" aria-label="建立社群">
+      <PhPlus :size="24" weight="bold" aria-hidden="true" />
+    </RouterLink>
+
+    <BottomSheet :open="sheetOpen" label="主題與篩選" @close="sheetOpen = false">
+      <div class="communities__sheet">
+        <CommunityFilters
+          :counts="topicCounts"
+          :groups="FILTER_GROUPS"
+          :model-value="filterModel"
+          :has-active="hasActiveFilter"
+          @update:model-value="onFilterUpdate"
+          @clear="clearFilters"
+        />
+        <PillButton variant="solid" @click="sheetOpen = false">完成</PillButton>
+      </div>
+    </BottomSheet>
   </section>
 </template>
 
@@ -371,27 +395,33 @@ const sectionEyebrow = computed(() =>
   padding-bottom: var(--section-y);
 }
 
+.communities__switch {
+  margin-top: var(--sp-4);
+}
+
+.communities__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-7, 32px);
+}
+
+/* 手機：主題與篩選收進左下角按鈕，第一眼只看到社群 */
+.communities__side {
+  display: none;
+}
+
+.communities__main {
+  min-width: 0;
+}
+
 .communities__head {
   display: grid;
-  justify-items: start;
   gap: var(--sp-4);
   padding-top: var(--sp-4);
 }
 
-.communities__head > :deep(.section-heading) {
-  justify-self: stretch;
-}
-
-.communities__sub {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  color: var(--muted);
-}
-
 .communities__search {
   width: 100%;
-  max-width: 720px;
 }
 
 .communities__block {
@@ -401,21 +431,120 @@ const sectionEyebrow = computed(() =>
   min-width: 0;
 }
 
-.communities__topics {
-  /* 手機橫向捲動貼齊螢幕邊緣 */
-  margin-inline: calc(var(--page-x) * -1);
-  padding-inline: var(--page-x);
-  min-width: 0;
+.communities__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding-top: var(--sp-2);
 }
 
-.communities__topics :deep(.cat-grid) {
-  scroll-padding-inline: var(--page-x);
+/* 浮動圓形按鈕：左下＝主題與篩選（只在手機），右下＝建立社群 */
+.communities-fab {
+  position: fixed;
+  bottom: calc(var(--tabbar-space) + 8px);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  color: var(--ink);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
+.communities-fab:active {
+  transform: scale(0.94);
+}
+
+.communities-fab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.communities-fab--menu {
+  left: var(--page-x);
+  background: var(--surface);
+}
+
+.communities-fab--add {
+  right: var(--page-x);
+  background: var(--accent);
+}
+
+.communities-fab__count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  padding-inline: 5px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
+  color: var(--on-ink);
+  background: var(--ink);
+  border-radius: var(--r-pill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .communities-fab--add:hover {
+    background: var(--accent-strong);
+  }
+
+  .communities-fab--menu:hover {
+    background: var(--fill);
+  }
+}
+
+@media (min-width: 768px) {
+  .communities__switch {
+    display: none;
+  }
+
+  .communities-fab--add {
+    right: 32px;
+    bottom: 32px;
+    width: 60px;
+    height: 60px;
+  }
+
+  .communities-fab--menu {
+    display: none;
+  }
+}
+
+/* 桌機：主題與篩選固定在左側 */
 @media (min-width: 1024px) {
-  .communities__topics {
-    margin-inline: 0;
-    padding-inline: 0;
+  .communities__layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .communities__side {
+    position: sticky;
+    top: calc(var(--nav-h) + 40px);
+    display: block;
+    align-self: start;
+    max-height: calc(100dvh - var(--nav-h) - 64px);
+    padding-top: var(--sp-4);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* 768–1023：沒有側欄空間，同樣用左下角按鈕 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .communities-fab--menu {
+    display: inline-flex;
+    left: 32px;
+    bottom: 32px;
   }
 }
 

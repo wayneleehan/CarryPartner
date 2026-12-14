@@ -39,8 +39,9 @@ describe('PostTile', () => {
     expect(w.attributes('href')).toBe('/forum/7')
     expect(w.text()).toContain('微積分期中怎麼準備')
     expect(w.text()).toContain('課程交流')
-    expect(w.text()).toContain('3 讚')
-    expect(w.text()).toContain('2 留言')
+    const stats = w.findAll('.pt-stat').map((s) => s.text())
+    expect(stats).toEqual(['3個讚', '2則留言'])
+    expect(w.classes()).toContain('is-course')
   })
 
   it('renders no thumbnail without an image and a 72px one with an image', () => {

@@ -32,6 +32,11 @@
   --success: #1D5C54;
   --unread: #C8321F;
   --scrim: rgba(20, 18, 16, 0.42);
+  /* 論壇分類底色：低飽和、接近白，只做「類型」的區分，不搶內容 */
+  --cat-course: #EEF4F1;
+  --cat-language: #EDF1F6;
+  --cat-interest: #F7F0E7;
+  --cat-recruit: #F2EEF6;
   --on-ink: #F7F5F0;           /* 深底上的字 */
 
   /* font */

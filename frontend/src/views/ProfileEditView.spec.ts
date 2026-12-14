@@ -186,7 +186,7 @@ describe('ProfileEditView', () => {
     await flushPromises()
 
     expect(w.text()).toContain('請至少新增 1 個已具備的標籤')
-    expect(w.find('.steps__item.is-current').text()).toContain('我會的')
+    expect(w.find('.steps__item.is-current').text()).toContain('擅長')
   })
 
   it('walks through onboarding and finishes at /match once the profile is complete', async () => {

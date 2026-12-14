@@ -45,17 +45,22 @@ function findButton(w: VueWrapper, text: string) {
   return button
 }
 
+async function openFilterSheet2(w: VueWrapper) {
+  await findButton(w, '篩選2').trigger('click')
+  await flushPromises()
+}
+
 async function openFilterSheet(w: VueWrapper) {
   await findButton(w, '篩選').trigger('click')
   await flushPromises()
 }
 
-/** BottomSheet 傳送到 body，不在 wrapper 之內。 */
+/** 篩選面板在搜尋列下方就地展開。 */
 function sheetChip(text: string) {
-  const el = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.bottom-sheet .chip')).find(
+  const el = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ffp .chip')).find(
     (b) => b.textContent?.trim() === text,
   )
-  if (!el) throw new Error(`sheet chip "${text}" not found`)
+  if (!el) throw new Error(`panel chip "${text}" not found`)
   return el
 }
 
@@ -98,6 +103,8 @@ describe('ForumView', () => {
     const { router, wrapper: w } = await mountForum()
     vi.mocked(listPosts).mockClear()
 
+    expect(w.find('.cat-chip').exists()).toBe(false)
+    await openFilterSheet(w)
     await findButton(w, '語言交流').trigger('click')
     await flushPromises()
 
@@ -145,12 +152,13 @@ describe('ForumView', () => {
 
   it('marks the active category chip and shows the filter count', async () => {
     const { wrapper: w } = await mountForum('/forum?category=course&mode=online')
+    expect(findButton(w, '篩選2').exists()).toBe(true)
+    await openFilterSheet2(w)
 
     const on = w.findAll('.cat-chip.is-on')
     expect(on).toHaveLength(1)
     expect(on[0].text()).toBe('課程交流')
     expect(on[0].attributes('aria-pressed')).toBe('true')
-    expect(findButton(w, '篩選1').exists()).toBe(true)
   })
 
   it('offers a post FAB that links to the editor with the current category', async () => {

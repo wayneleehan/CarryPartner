@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { PhChatCircle, PhHeart } from '@phosphor-icons/vue'
 import { RouterLink } from 'vue-router'
 import type { PostSummary } from '@/api/types'
 import { POST_CATEGORY_LABELS, RECRUIT_STATUS_LABELS } from '@/constants'
@@ -10,6 +11,7 @@ import Emoji from '@/components/ui/Emoji.vue'
 import { POST_CATEGORY_EMOJI } from '@/components/forum/categories'
 
 // 貼文卡（redesign-v2 §3.3）：左文右 72×72 縮圖；無圖時不留空位。
+// 分層：分類（底色＋小 chip）→ 標題 → 摘要 → 底列（左作者；右讚、留言 icon 與時間）。
 const props = defineProps<{ post: PostSummary }>()
 
 const image = computed(() => assetUrl(props.post.image_url))
@@ -21,38 +23,51 @@ const recruitLabel = computed(() =>
 </script>
 
 <template>
-  <RouterLink :to="`/forum/${post.id}`" class="post-tile">
-    <span class="pt-main">
-      <span class="pt-chips">
-        <span class="pt-cat">
-          <Emoji :name="POST_CATEGORY_EMOJI[post.category]" :size="16" />
-          {{ POST_CATEGORY_LABELS[post.category] }}
+  <RouterLink :to="`/forum/${post.id}`" class="post-tile" :class="`is-${post.category}`">
+    <span class="pt-body">
+      <span class="pt-main">
+        <span class="pt-chips">
+          <span class="pt-cat">
+            <Emoji :name="POST_CATEGORY_EMOJI[post.category]" :size="14" />
+            {{ POST_CATEGORY_LABELS[post.category] }}
+          </span>
+          <span v-if="recruitLabel" class="pt-status">{{ recruitLabel }}</span>
         </span>
-        <span v-if="recruitLabel" class="pt-status">{{ recruitLabel }}</span>
+        <span class="pt-title">{{ post.title }}</span>
+        <span v-if="post.excerpt" class="pt-excerpt">{{ post.excerpt }}</span>
       </span>
-      <span class="pt-title">{{ post.title }}</span>
-      <span v-if="post.excerpt" class="pt-excerpt">{{ post.excerpt }}</span>
-      <span class="pt-meta">
-        <Avatar :src="post.author.avatar_url" :name="post.author.nickname" :size="24" />
-        <span class="pt-meta__text">
-          {{ post.author.nickname }}・{{ fromNow(post.created_at) }}・{{ post.like_count }} 讚・{{ post.comment_count }} 留言
-        </span>
+      <span v-if="image" class="pt-thumb">
+        <img :src="image" alt="" class="pt-img" width="72" height="72" loading="lazy" decoding="async" />
       </span>
     </span>
-    <span v-if="image" class="pt-thumb">
-      <img :src="image" alt="" class="pt-img" width="72" height="72" loading="lazy" decoding="async" />
+    <span class="pt-meta">
+      <span class="pt-author">
+        <Avatar :src="post.author.avatar_url" :name="post.author.nickname" :size="22" />
+        <span class="pt-author__name">{{ post.author.nickname }}</span>
+      </span>
+      <span class="pt-stats">
+        <span class="pt-stat">
+          <PhHeart :size="15" aria-hidden="true" />{{ post.like_count }}<span class="visually-hidden">個讚</span>
+        </span>
+        <span class="pt-stat">
+          <PhChatCircle :size="15" aria-hidden="true" />{{ post.comment_count }}<span class="visually-hidden">則留言</span>
+        </span>
+        <span class="pt-time">{{ fromNow(post.created_at) }}</span>
+      </span>
     </span>
   </RouterLink>
 </template>
 
 <style scoped>
 .post-tile {
+  --tile-bg: var(--surface);
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--sp-3);
+  height: 100%;
   min-width: 0;
   padding: var(--sp-4);
-  background: var(--surface);
+  background: var(--tile-bg);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   color: var(--ink);
@@ -62,15 +77,28 @@ const recruitLabel = computed(() =>
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
+.post-tile.is-course { --tile-bg: var(--cat-course); }
+.post-tile.is-language { --tile-bg: var(--cat-language); }
+.post-tile.is-interest { --tile-bg: var(--cat-interest); }
+.post-tile.is-recruit { --tile-bg: var(--cat-recruit); }
+
 .post-tile:active {
   transform: scale(0.99);
+}
+
+.pt-body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
 }
 
 .pt-main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: 6px;
   min-width: 0;
 }
 
@@ -78,7 +106,7 @@ const recruitLabel = computed(() =>
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 6px;
 }
 
 .pt-cat,
@@ -86,17 +114,19 @@ const recruitLabel = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
-  padding: 0 10px 0 6px;
+  height: 22px;
+  padding: 0 8px 0 6px;
   border-radius: var(--r-pill);
-  background: var(--fill);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
+  color: var(--ink-2);
 }
 
 .pt-status {
-  padding: 0 10px;
+  padding: 0 8px;
   background: var(--sand-1);
+  color: var(--ink);
 }
 
 .pt-title,
@@ -109,31 +139,58 @@ const recruitLabel = computed(() =>
 
 .pt-title {
   -webkit-line-clamp: 2;
-  font-size: 16px;
-  font-weight: var(--fw-medium);
+  font-size: 17px;
+  font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
 }
 
 .pt-excerpt {
   -webkit-line-clamp: 2;
   font-size: var(--fs-small);
-  line-height: var(--lh-tight);
-  color: var(--ink-2);
+  line-height: 1.5;
+  color: var(--muted);
 }
 
+/* 底列：左作者、右數據與時間（時間在最右下） */
 .pt-meta {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  justify-content: space-between;
+  gap: var(--sp-3);
   min-width: 0;
   font-size: var(--fs-xs);
   color: var(--muted);
 }
 
-.pt-meta__text {
+.pt-author {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pt-author__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-stats {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.pt-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-time {
   white-space: nowrap;
 }
 

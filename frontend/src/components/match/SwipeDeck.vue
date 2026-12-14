@@ -56,7 +56,8 @@ const swipe = useSwipe({
     const el = nextEl()
     if (el) {
       const k = Math.abs(p)
-      el.style.transition = 'none'
+      // 拖動中 1:1 跟手；飛出時（busy）平滑補到全尺寸，避免下一張瞬間跳大
+      el.style.transition = busy ? 'transform var(--dur-fly) var(--ease-out)' : 'none'
       el.style.transform = `scale(${0.95 + 0.05 * k}) translateY(${10 * (1 - k)}px)`
     }
   },

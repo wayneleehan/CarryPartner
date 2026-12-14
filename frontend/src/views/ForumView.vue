@@ -14,7 +14,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import PostTile from '@/components/domain/PostTile.vue'
 import CategoryChips from '@/components/forum/CategoryChips.vue'
-import ForumFilterSheet from '@/components/forum/ForumFilterSheet.vue'
+import ForumFilterPanel from '@/components/forum/ForumFilterPanel.vue'
 
 const PAGE_SIZE = 12
 const CATEGORY_KEYS = Object.keys(POST_CATEGORY_LABELS) as PostCategory[]
@@ -133,13 +133,24 @@ function onFilterUpdate(value: Record<string, string>): void {
   })
 }
 
-// ----- 篩選 sheet -----
-const filterOpen = ref(false)
-/** 已套用的次要篩選數（排序為預設「最新」不算）。 */
+// ----- 篩選面板（按下「篩選」才在搜尋列下方展開；有條件時預設展開） -----
+/** 已套用的篩選數（含分類；排序為預設「最新」不算）。 */
 const activeFilterCount = computed(() => {
   const f = filters.value
-  return [f.subcategory, f.mode, f.recruit_status, f.sort === 'popular' ? 'popular' : ''].filter(Boolean).length
+  return [f.category, f.subcategory, f.mode, f.recruit_status, f.sort === 'popular' ? 'popular' : ''].filter(Boolean)
+    .length
 })
+const filterOpen = ref(false)
+
+function clearFilters(): void {
+  patchQuery({
+    category: undefined,
+    subcategory: undefined,
+    mode: undefined,
+    recruit_status: undefined,
+    sort: undefined,
+  })
+}
 
 function clearTag(): void {
   patchQuery({ tag: undefined })
@@ -229,30 +240,37 @@ const SKELETON_COUNT = 6
 
 <template>
   <div class="container forum">
-    <SectionHeading title="論壇" :level="1">
-      <template #actions>
-        <PillButton class="forum-publish" :to="newPostTo" variant="solid">發布貼文</PillButton>
-      </template>
-    </SectionHeading>
-    <p class="forum-lead">找人一起讀書、做專案、練語言</p>
+    <SectionHeading title="論壇" :level="1" />
 
     <div class="forum-controls">
-      <CategoryChips :model-value="activeCategory" @update:model-value="onCategory" />
-
       <div class="forum-search">
         <SearchInput v-model="searchText" class="forum-search__input" placeholder="搜尋標題或關鍵字" @submit="onSearch" />
         <PillButton
           class="forum-filter-btn"
+          :class="{ 'is-open': filterOpen }"
           variant="outline"
           size="sm"
           :aria-expanded="filterOpen ? 'true' : 'false'"
-          aria-haspopup="dialog"
-          @click="filterOpen = true"
+          aria-controls="forum-filter-panel"
+          @click="filterOpen = !filterOpen"
         >
           <PhSlidersHorizontal :size="16" aria-hidden="true" />
           篩選<span v-if="activeFilterCount > 0" class="forum-filter-btn__count">{{ activeFilterCount }}</span>
         </PillButton>
       </div>
+
+      <Transition name="forum-panel">
+        <ForumFilterPanel
+          v-if="filterOpen"
+          id="forum-filter-panel"
+          :groups="filterGroups"
+          :model-value="filterValue"
+          @update:model-value="onFilterUpdate"
+          @clear="clearFilters"
+        >
+          <CategoryChips :model-value="activeCategory" @update:model-value="onCategory" />
+        </ForumFilterPanel>
+      </Transition>
 
       <div v-if="filters.tag" class="forum-tag">
         <span class="forum-tag__label">標籤篩選</span>
@@ -306,14 +324,6 @@ const SKELETON_COUNT = 6
     <RouterLink :to="newPostTo" class="forum-fab" aria-label="發布貼文">
       <PhPlus :size="24" weight="bold" aria-hidden="true" />
     </RouterLink>
-
-    <ForumFilterSheet
-      :open="filterOpen"
-      :groups="filterGroups"
-      :model-value="filterValue"
-      @update:model-value="onFilterUpdate"
-      @close="filterOpen = false"
-    />
   </div>
 </template>
 
@@ -327,11 +337,6 @@ const SKELETON_COUNT = 6
   min-width: 0;
 }
 
-.forum-lead {
-  margin: 0;
-  font-size: var(--fs-body);
-  color: var(--muted);
-}
 
 .forum-controls {
   display: flex;
@@ -429,7 +434,7 @@ const SKELETON_COUNT = 6
   color: var(--muted);
 }
 
-/* 手機發文 FAB：accent 圓形「+」，停在浮動 tab pill 上方，不遮 tab */
+/* 發文 FAB：accent 圓形「+」；手機停在浮動 tab pill 上方，不遮 tab */
 .forum-fab {
   position: fixed;
   right: var(--page-x);
@@ -470,8 +475,22 @@ const SKELETON_COUNT = 6
   }
 }
 
-.forum-publish {
-  display: none;
+.forum-filter-btn.is-open {
+  background: var(--mint-1);
+  border-color: var(--ink);
+}
+
+.forum-panel-enter-active,
+.forum-panel-leave-active {
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.forum-panel-enter-from,
+.forum-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 @media (min-width: 768px) {
@@ -483,12 +502,12 @@ const SKELETON_COUNT = 6
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .forum-publish {
-    display: inline-flex;
-  }
-
+  /* 桌機沒有底部 tab：FAB 貼右下角 */
   .forum-fab {
-    display: none;
+    right: 32px;
+    bottom: 32px;
+    width: 60px;
+    height: 60px;
   }
 }
 

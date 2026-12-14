@@ -5,6 +5,7 @@ import EventsView from './EventsView.vue'
 import EventPanel from '@/components/domain/EventPanel.vue'
 import SidePeek from '@/components/ui/SidePeek.vue'
 import { getEvent, listEvents } from '@/api/events'
+import { getCalendar } from '@/api/calendar'
 import type { EventDetail, EventSummary, Page } from '@/api/types'
 
 vi.mock('@/api/events', () => ({
@@ -98,6 +99,7 @@ describe('EventsView ?event= side-peek', () => {
     getEventMock.mockReset()
     listEventsMock.mockResolvedValue(page([makeSummary(5), makeSummary(6)]))
     getEventMock.mockImplementation(async (id: number) => makeDetail(id))
+    vi.mocked(getCalendar).mockResolvedValue([])
     await router.push('/events')
   })
 

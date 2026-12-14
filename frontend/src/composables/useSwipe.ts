@@ -114,6 +114,8 @@ export function useSwipe(options: UseSwipeOptions) {
   let raf = 0
   let flying = false
   let lastDy = 0
+  /** 放手時的水平速度（px/ms），飛出時延續這股動量 */
+  let lastVx = 0
 
   function interrupt(el: HTMLElement): { x: number; y: number } {
     if (!anim) return { x: 0, y: 0 }
@@ -197,7 +199,9 @@ export function useSwipe(options: UseSwipeOptions) {
     }
     // 最後一個位置先寫入，再決定提交或回彈
     el.style.transform = dragTransform(d.dx, d.dy, d.width, prefersReduced())
-    if (!cancelled && shouldCommit(d.dx, velocityOf(d.samples), d.width)) {
+    const vx = velocityOf(d.samples)
+    if (!cancelled && shouldCommit(d.dx, vx, d.width)) {
+      lastVx = vx
       options.onCommit(d.dx > 0 ? 'right' : 'left')
     } else {
       springBack(el)
@@ -237,19 +241,29 @@ export function useSwipe(options: UseSwipeOptions) {
     const reduced = prefersReduced()
     const from = el.style.transform || 'none'
     const dy = from === 'none' ? 0 : lastDy
+    // 一定要飛到畫面外並完全淡出，卸載時才不會有「停在邊緣再消失」的頓點
+    const viewport = typeof window !== 'undefined' ? window.innerWidth : width
+    const distance = Math.max(viewport, width) + width
+    // 甩得越快飛得越快（延續放手速度），按鈕觸發則用預設時長
+    const base = cssMs('--dur-fly', 280)
+    const speed = Math.abs(lastVx)
+    lastVx = 0
+    const duration = speed > 0 ? clamp(distance / (speed * 2.2), 180, base) : base
     const keyframes: Keyframe[] = reduced
       ? [{ opacity: 1 }, { opacity: 0 }]
       : [
           { transform: from, opacity: 1 },
+          { opacity: 1, offset: 0.55 },
           {
-            transform: `translate3d(${sign * width * 1.3}px, ${dy * DY_FACTOR}px, 0) rotate(${sign * FLY_TILT}deg)`,
-            opacity: 0.6,
+            transform: `translate3d(${sign * distance}px, ${dy * DY_FACTOR}px, 0) rotate(${sign * FLY_TILT}deg)`,
+            opacity: 0,
           },
         ]
     anim?.cancel()
     const a = el.animate(keyframes, {
-      duration: reduced ? REDUCED_FADE_MS : cssMs('--dur-fly', 280),
-      easing: reduced ? 'linear' : cssVar('--ease-out', 'cubic-bezier(0.22, 1, 0.36, 1)'),
+      duration: reduced ? REDUCED_FADE_MS : duration,
+      // 起速不歸零、尾段不過度減速：比 ease-out 更像「甩出去」
+      easing: reduced ? 'linear' : 'cubic-bezier(0.25, 0.6, 0.4, 1)',
       fill: 'forwards',
     })
     anim = a
